@@ -36,19 +36,30 @@ async def upload_document(
     if not file.filename.endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are allowed")
 
-    # Save PDF to uploads/ folder
+    MAX_SIZE = 10 * 1024 * 1024  # Reduce to 10MB for speed
+    content = await file.read()
+
+    if len(content) > MAX_SIZE:
+        raise HTTPException(
+            status_code=400,
+            detail=f"File too large ({len(content)//1024//1024}MB). Maximum is 10MB. For large files, use a text-based PDF."
+        )
+
     file_path = os.path.join(UPLOAD_DIR, file.filename)
     with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+        buffer.write(content)
 
-    # Unique collection name per document (used to identify in ChromaDB)
-    collection_name = "doc_" + file.filename.replace(".", "_").replace(" ", "_")
+    collection_name = "doc_" + file.filename.replace(".", "_").replace(" ", "_").replace("-", "_")
 
-    # RAG Phase 1: chunk the PDF and store embeddings
-    chunks = load_and_chunk_pdf(file_path)
-    store_in_vectordb(chunks, collection_name)
+    try:
+        chunks = load_and_chunk_pdf(file_path)
+        store_in_vectordb(chunks, collection_name)
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not process this PDF. It may be scanned/image-based. Error: {str(e)[:200]}"
+        )
 
-    # Save document record to MySQL
     doc = Document(
         filename=file.filename,
         file_path=file_path,
