@@ -30,7 +30,7 @@ app.include_router(router, prefix="/api/v1", tags=["PakBot"])
 
 # ── Serve React static files ──────────────────────────────────────────
 BUILD_DIR = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..", "pakbot-ui", "build")
+    os.path.join(os.path.dirname(__file__), "..", "pakbot-ui", "build")
 )
 
 if os.path.exists(BUILD_DIR):
