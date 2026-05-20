@@ -8,4 +8,5 @@ uploads/
 *.egg-info/
 .DS_Store
 .idea/
-.vscode/settings.json
+pakbot-ui/node_modules/
+pakbot-ui/build/
